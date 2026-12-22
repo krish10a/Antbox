@@ -1,4 +1,4 @@
-"""PostgreSQL connection pool helper using psycopg3 + psycopg_pool."""
+"""PostgreSQL connection pool helper using psycopg3 + psycopg_pool (Neon-ready)."""
 
 from __future__ import annotations
 
@@ -32,10 +32,11 @@ def _get_pool() -> ConnectionPool:
         if _pool is None or _pool_url != url:
             if _pool is not None:
                 _pool.close()
+            is_serverless = os.getenv("VERCEL") == "1"
             _pool = ConnectionPool(
                 conninfo=url,
-                min_size=1,
-                max_size=10,
+                min_size=0 if is_serverless else 1,
+                max_size=5 if is_serverless else 10,
                 kwargs={"row_factory": dict_row},
                 open=True,
             )
