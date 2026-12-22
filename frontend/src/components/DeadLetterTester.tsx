@@ -10,8 +10,29 @@ interface Props {
   onUpdated: () => Promise<void>
 }
 
+function humanErrorReason(raw: string): string {
+  const lower = raw.toLowerCase()
+  if (lower.startsWith('missing_candidate_id')) return 'Missing candidate ID'
+  if (lower.startsWith('invalid_timestamp')) return 'Invalid date'
+  if (lower.startsWith('invalid_account')) return 'Unknown partner name'
+  if (lower.startsWith('invalid_json')) return 'Broken JSON format'
+  if (lower.startsWith('unknown_event_type')) return 'Unknown update type'
+  if (lower.startsWith('missing_event_id')) return 'Missing update ID'
+  return raw
+}
+
+function humanCategory(cat: string): string {
+  const map: Record<string, string> = {
+    missing_candidate_id: 'Missing candidate ID',
+    invalid_timestamp: 'Invalid date',
+    invalid_account: 'Unknown partner name',
+    invalid_json: 'Broken JSON format',
+  }
+  return map[cat] ?? cat.replace(/_/g, ' ')
+}
+
 const PRESETS: Record<string, string> = {
-  'Null Candidate': JSON.stringify(
+  'Missing candidate ID': JSON.stringify(
     {
       event_id: `evt_demo_null_${Date.now().toString().slice(-4)}`,
       type: 'interview_scheduled',
@@ -24,7 +45,7 @@ const PRESETS: Record<string, string> = {
     null,
     2,
   ),
-  'Bad Account': JSON.stringify(
+  'Unknown partner name': JSON.stringify(
     {
       event_id: 'evt_demo_acct_01',
       type: 'shortlisted',
@@ -37,7 +58,7 @@ const PRESETS: Record<string, string> = {
     null,
     2,
   ),
-  'Bad Timestamp': JSON.stringify(
+  'Invalid date': JSON.stringify(
     {
       schema_version: 2,
       id: 'evt_demo_ts_01',
@@ -48,11 +69,11 @@ const PRESETS: Record<string, string> = {
     null,
     2,
   ),
-  'Truncated JSON': '{"event_id": "evt_demo_trunc", "type": "sprint_subm',
+  'Broken JSON format': '{"event_id": "evt_demo_trunc", "type": "sprint_subm',
 }
 
 export const DeadLetterTester: React.FC<Props> = ({ apiBase, total, byCategory, items, onUpdated }) => {
-  const [payload, setPayload] = useState<string>(PRESETS['Null Candidate'])
+  const [payload, setPayload] = useState<string>(PRESETS['Missing candidate ID'])
   const [sending, setSending] = useState(false)
   const [lastResult, setLastResult] = useState<{ status: number; body: string } | null>(null)
 
@@ -78,39 +99,39 @@ export const DeadLetterTester: React.FC<Props> = ({ apiBase, total, byCategory, 
     <section className="editorial-card rounded-2xl p-6 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-mono uppercase tracking-wider text-umber">
-            Resilience Proof · Live Quarantine Tester
-          </p>
-          <h2 className="font-display text-3xl font-semibold text-ink mt-0.5">
-            Dead-Letter Queue &amp; Webhook Sandbox
+          <h2 className="font-display text-3xl font-semibold text-ink">
+            Error Safety Net — Test a Broken Update Live
           </h2>
+          <p className="text-sm text-umber mt-1">
+            Bad data never crashes the system. It gets caught, explained, and saved here for review.
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-gamma-soft text-crimson border border-crimson/20 tabular-nums">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-sans font-semibold bg-gamma-soft text-crimson border border-crimson/20 tabular-nums">
             <ShieldAlert className="w-3.5 h-3.5" />
-            {total} Quarantined
+            {total} Blocked
           </span>
           {byCategory.map((c) => (
             <span
               key={c.category}
-              className="px-2.5 py-1 rounded-full text-[11px] font-mono bg-sand text-umber border border-borderline tabular-nums"
+              className="px-2.5 py-1 rounded-full text-xs font-sans bg-sand text-umber border border-borderline tabular-nums"
             >
-              {c.category}: <strong className="text-ink">{c.cnt}</strong>
+              {humanCategory(c.category)}: <strong className="text-ink">{c.cnt}</strong>
             </span>
           ))}
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
-        {/* Interactive Webhook Fire Panel */}
+        {/* Live Test Panel */}
         <div className="lg:col-span-2 flex flex-col gap-3">
           <div className="flex flex-wrap gap-1.5">
             {Object.entries(PRESETS).map(([label, raw]) => (
               <button
                 key={label}
                 onClick={() => setPayload(raw)}
-                className="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-sand hover:bg-borderline/70 text-ink border border-borderline transition-colors"
+                className="px-2.5 py-1 rounded-lg text-[11px] font-sans font-medium bg-sand hover:bg-borderline/70 text-ink border border-borderline transition-colors"
               >
                 {label}
               </button>
@@ -119,64 +140,70 @@ export const DeadLetterTester: React.FC<Props> = ({ apiBase, total, byCategory, 
           <textarea
             value={payload}
             onChange={(e) => setPayload(e.target.value)}
-            rows={8}
+            rows={7}
             className="w-full rounded-xl border border-borderline bg-ink text-[#F5EFE6] font-mono text-xs p-3.5 focus:outline-none focus:ring-2 focus:ring-crimson/40"
           />
           <button
             onClick={handleSend}
             disabled={sending}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-crimson hover:bg-crimson/90 text-white font-mono text-xs font-semibold shadow-sm transition-all disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-crimson hover:bg-crimson/90 text-white font-sans text-xs font-semibold shadow-sm transition-all disabled:opacity-50"
           >
             <Send className="w-3.5 h-3.5" />
-            {sending ? 'Sending to POST /webhooks/events…' : 'Fire Payload to POST /webhooks/events'}
+            {sending ? 'Sending test update…' : 'Send Broken Test Update'}
           </button>
 
           {lastResult && (
-            <div className="rounded-xl border border-borderline bg-sand/80 p-3 text-xs font-mono">
+            <div className="rounded-xl border border-borderline bg-sand/80 p-3 text-xs font-sans">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-umber">HTTP Response</span>
+                <span className="font-semibold text-ink">
+                  {lastResult.status === 422 ? 'Safely Blocked & Saved' : 'Server Response'}
+                </span>
                 <span
-                  className={`px-2 py-0.5 rounded font-semibold ${
+                  className={`px-2 py-0.5 rounded font-mono font-semibold ${
                     lastResult.status === 422
                       ? 'bg-gamma-soft text-crimson'
                       : 'bg-beta-soft text-beta'
                   }`}
                 >
-                  {lastResult.status}
+                  HTTP {lastResult.status}
                 </span>
               </div>
-              <pre className="whitespace-pre-wrap break-all text-[11px] text-ink/90">
+              <pre className="whitespace-pre-wrap break-all font-mono text-[11px] text-ink/85">
                 {lastResult.body}
               </pre>
             </div>
           )}
         </div>
 
-        {/* Live Quarantined Rows */}
-        <div className="lg:col-span-3 rounded-xl border border-borderline bg-card overflow-x-auto max-h-[340px] overflow-y-auto">
+        {/* Top 6 Recent Blocked Errors */}
+        <div className="lg:col-span-3 rounded-xl border border-borderline bg-card overflow-x-auto">
           <table className="w-full text-left border-collapse">
-            <thead className="sticky top-0 bg-sand border-b border-borderline">
-              <tr className="text-[11px] font-mono uppercase tracking-wider text-umber">
-                <th className="px-3.5 py-2.5">ID</th>
-                <th className="px-3.5 py-2.5">Error Reason</th>
-                <th className="px-3.5 py-2.5">Source</th>
-                <th className="px-3.5 py-2.5">Raw Preview</th>
+            <thead className="bg-sand border-b border-borderline">
+              <tr className="text-[11px] font-sans font-semibold uppercase tracking-wider text-umber">
+                <th className="px-4 py-2.5">#</th>
+                <th className="px-4 py-2.5">What Was Wrong</th>
+                <th className="px-4 py-2.5">Source</th>
+                <th className="px-4 py-2.5">Snippet</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-borderline/60 font-mono text-xs">
-              {items.slice(0, 15).map((dl) => (
+            <tbody className="divide-y divide-borderline/60 text-xs">
+              {items.slice(0, 6).map((dl) => (
                 <tr key={dl.id} className="hover:bg-sand/40">
-                  <td className="px-3.5 py-2.5 font-semibold text-ink tabular-nums">#{dl.id}</td>
-                  <td className="px-3.5 py-2.5">
-                    <span className="inline-flex items-center gap-1 text-crimson font-medium">
-                      <AlertTriangle className="w-3 h-3 shrink-0" />
-                      <span className="truncate max-w-[200px]" title={dl.error_reason}>
-                        {dl.error_reason}
-                      </span>
+                  <td className="px-4 py-3 font-mono font-semibold text-ink tabular-nums">#{dl.id}</td>
+                  <td className="px-4 py-3">
+                    <span className="inline-flex items-center gap-1.5 text-crimson font-sans font-semibold">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      {humanErrorReason(dl.error_reason)}
                     </span>
                   </td>
-                  <td className="px-3.5 py-2.5 text-umber whitespace-nowrap">{dl.source_file ?? '—'}</td>
-                  <td className="px-3.5 py-2.5 text-umber/90 max-w-[220px] truncate" title={dl.raw_preview}>
+                  <td className="px-4 py-3 font-sans text-umber whitespace-nowrap">
+                    {dl.source_file === 'live_ui_tester'
+                      ? 'Live test'
+                      : dl.source_file === 'live_demo'
+                        ? 'Live demo'
+                        : dl.source_file ?? 'Upload'}
+                  </td>
+                  <td className="px-4 py-3 font-mono text-umber/90 max-w-[200px] truncate" title={dl.raw_preview}>
                     {dl.raw_preview}
                   </td>
                 </tr>
