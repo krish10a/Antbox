@@ -1,0 +1,5 @@
+Summary: All 3 partner SLAs breached due to config regressions (ALPHA tz overwritten to IST Oct 26; BETA min_sprint_score cut 65->40 Jul 20; GAMMA WhatsApp template set to unapproved v3 Oct 19) plus a v2 engineering leak letting placement.confirmed interns bypass exclude_stages:['deployed'] (42 conflicted interviews across ALPHA/GAMMA).
+Already fixed: All 3 account YAMLs rolled back in account_config/ (ALPHA->America/Los_Angeles, BETA->65, GAMMA->interview_reminder_v2); idempotent v1/v2 webhook, dead-letter queue (38 quarantined), and contract SQL views are live.
+Ask — @Matching-Eng (due +48h): Map v2 placement.confirmed/placement.ended in search_candidates and add a pre-schedule active-deployment guard (fixes 33 leaked interns / 42 conflicted interviews).
+Ask — @Platform-Eng (due +5 days): Fix v2 producer event_type mislabeling (10 interview.feedback_added rows), add JSON schema validation, and require config-change approvals + Meta template approval checks before deploys.
+Ask — @Account-Ops (due Mon 09:00 PT): Manually verify every ALPHA shortlist until the matching patch ships, and send Dana Whitfield Monday's verified update using live dashboard numbers.

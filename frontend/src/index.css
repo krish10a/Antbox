@@ -1,0 +1,72 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background-color: #F5EFE6;
+    color: #1B1917;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #F5EFE6;
+    background-image:
+      radial-gradient(rgba(92, 85, 76, 0.08) 0.75px, transparent 0.75px),
+      radial-gradient(ellipse 80% 50% at 15% 0%, rgba(36, 81, 209, 0.05), transparent 60%),
+      radial-gradient(ellipse 70% 45% at 88% 4%, rgba(217, 75, 43, 0.05), transparent 58%);
+    background-size: 20px 20px, 100% 100%, 100% 100%;
+    min-height: 100vh;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.editorial-card {
+  background-color: #FCF9F3;
+  border: 1px solid #E2D9C8;
+  box-shadow: 0 1px 2px rgba(27, 25, 23, 0.04), 0 8px 24px -12px rgba(27, 25, 23, 0.08);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.editorial-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(27, 25, 23, 0.06), 0 16px 32px -14px rgba(27, 25, 23, 0.12);
+}
+
+@keyframes pulseRing {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+.pulse-ring {
+  animation: pulseRing 2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+/* Custom warm scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #EFE7DA;
+}
+::-webkit-scrollbar-thumb {
+  background: #CEC2AE;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #B4A58C;
+}
