@@ -27,6 +27,18 @@
 
 ---
 
+## Live Dashboard Preview
+
+<p align="center">
+  <a href="https://antbox-deployment-desk.vercel.app">
+    <img src="docs/assets/dashboard-preview.png" alt="AntBox Deployment Desk Live Dashboard" width="100%" />
+  </a>
+</p>
+
+*Live production screenshot from [`antbox-deployment-desk.vercel.app`](https://antbox-deployment-desk.vercel.app) backed by Neon PostgreSQL 16.*
+
+---
+
 ## Executive Summary
 
 All three partner SLA breaches stemmed from a mix of silent account-configuration regressions and a schema v2 integration leak: on **2026-10-26**, an automated sync overwrote **ALPHA's** `timezone` from `America/Los_Angeles` to `Asia/Kolkata`, shifting 30 agent runs into IST working hours (**24/42** eligible roles affected, **59** out-of-hours slots, **65** night-time PT partner notices); on **2026-07-20**, **BETA's** `eligibility.min_sprint_score` was lowered from `65` to `40`, causing **7 of 8** day-90 churned interns to come from the `<65` cohort (**46.2%** retention vs **97.4%** for `≥65`); on **2026-10-19**, **GAMMA's** WhatsApp `reminder_template` switched to unapproved `interview_reminder_v3`, failing **111/111** reminders (`template_not_approved`) and lifting Weeks 3–8 no-shows to **20.0%** (**33.3%** in Week 8); and after the **2026-11-02** schema v2 rollout renamed `deployed` → `placement.confirmed`, the matching agent's `search_candidates` tool surfaced **33** deployed interns as `stage='bootcamp_complete'` (`available=true`), leaking **42** conflicted interviews (**22** ALPHA, **20** GAMMA) past `exclude_stages:['deployed']`. Alongside those, the ingestion engine absorbed **39** broken payloads (38 from pack + 1 live demo), **10** mislabeled `interview.feedback_added` events, **351** duplicate IDs, and **1,141** out-of-order arrivals.
