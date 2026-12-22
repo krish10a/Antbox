@@ -1,0 +1,116 @@
+{
+  "generated_at": "2026-12-22T13:40:15.111799+00:00",
+  "pytest": {
+    "exit_code": 0,
+    "total_passed": 24,
+    "total_failed": 0,
+    "duration_s": 63.66,
+    "by_file": {
+      "tests/test_dead_letter.py": {
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0
+      },
+      "tests/test_digest_and_grounding.py": {
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0
+      },
+      "tests/test_health_and_ingestion.py": {
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0
+      },
+      "tests/test_idempotency_and_ordering.py": {
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0
+      },
+      "tests/test_sla_views.py": {
+        "passed": 4,
+        "failed": 0,
+        "skipped": 0
+      }
+    }
+  },
+  "idempotency_and_data": {
+    "raw_events": 5287,
+    "schema_split": {
+      "v1": 4128,
+      "v2": 1159
+    },
+    "dead_letter_events": 39,
+    "dead_letter_by_category": {
+      "missing_candidate_id": 15,
+      "invalid_timestamp": 10,
+      "invalid_json": 7,
+      "invalid_account": 7
+    },
+    "candidate_state_rows": 2546,
+    "raw_events_hash": "d09fd12155804fa704bb5c72e3cc9ea0e4b0bc42a17709e96ba49be2dd6f67f5",
+    "candidate_state_hash": "7aa6721be24697b3bfd9c1dbba454dd5478c0fbbd9bc67fc7f7725c726027384",
+    "digest_counts": {
+      "stuck_over_48h_total": 442,
+      "stuck_by_account": {
+        "GAMMA": 162,
+        "ALPHA": 230,
+        "BETA": 50
+      },
+      "dual_account_total": 64,
+      "dual_account_with_active_deployment": 35,
+      "off_hours_messages_total": 758,
+      "off_hours_partner_notices": 189,
+      "off_hours_by_account_type": {
+        "ALPHA:candidate": 340,
+        "ALPHA:partner_interviewer": 123,
+        "GAMMA:candidate": 164,
+        "BETA:candidate": 65,
+        "GAMMA:partner_interviewer": 51,
+        "BETA:partner_interviewer": 15
+      },
+      "failed_messages_total": 112
+    }
+  },
+  "grounding_guardrail_eval": {
+    "passed": 5,
+    "total": 5,
+    "checks": {
+      "deterministic_passes_grounding": true,
+      "catches_altered_number": true,
+      "catches_invented_id": true,
+      "catches_invented_date": true,
+      "fallback_gemini_to_nvidia_nim": true
+    }
+  },
+  "live_llm_eval": {
+    "status": "completed",
+    "gemini_model": "gemini-3.5-flash-lite",
+    "nvidia_model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "grounding_pass_rate": "3/3",
+    "calls": [
+      {
+        "run": 1,
+        "provider": "gemini",
+        "latency_ms": 2531,
+        "grounded": true,
+        "fallback_notes": []
+      },
+      {
+        "run": 2,
+        "provider": "nvidia_nim",
+        "latency_ms": 5022,
+        "grounded": true,
+        "fallback_notes": [
+          "gemini: grounding violation (ungrounded_id:C00716)"
+        ]
+      },
+      {
+        "run": 3,
+        "provider": "gemini",
+        "latency_ms": 8582,
+        "grounded": true,
+        "fallback_notes": []
+      }
+    ]
+  }
+}

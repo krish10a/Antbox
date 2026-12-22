@@ -11,6 +11,8 @@ import json
 import logging
 import os
 import re
+import threading
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -18,6 +20,16 @@ from zoneinfo import ZoneInfo
 import httpx
 
 logger = logging.getLogger("antbox.digest")
+
+DIGEST_CACHE_TTL_S = 300.0
+_CACHE_LOCK = threading.Lock()
+_DIGEST_CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
+
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1"
+DEFAULT_NVIDIA_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b"
+GEMINI_TIMEOUT_MS = 10000  # Gemini API rejects deadlines shorter than 10s
+NVIDIA_TIMEOUT_SECONDS = 8.0
 
 ACTIVE_PIPELINE_STAGES = (
     "shortlisted",
@@ -345,11 +357,28 @@ def _call_gemini(prompt: str) -> str:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY not configured")
-    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+    model = os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
     from google import genai  # type: ignore
+    from google.genai import types  # type: ignore
 
-    client = genai.Client(api_key=api_key)
-    response = client.models.generate_content(model=model, contents=prompt)
+    client = genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT_MS),
+    )
+    config_kwargs: dict[str, Any] = {
+        "temperature": 0.0,
+        "max_output_tokens": 450,
+    }
+    if hasattr(types, "ThinkingConfig"):
+        try:
+            config_kwargs["thinking_config"] = types.ThinkingConfig(thinking_level="MINIMAL")
+        except Exception:
+            pass
+    response = client.models.generate_content(
+        model=model,
+        contents=prompt,
+        config=types.GenerateContentConfig(**config_kwargs),
+    )
     text = getattr(response, "text", None)
     if not text or not text.strip():
         raise RuntimeError("Gemini returned empty response")
@@ -360,8 +389,8 @@ def _call_nvidia_nim(prompt: str) -> str:
     api_key = os.getenv("NVIDIA_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError("NVIDIA_API_KEY not configured")
-    base_url = os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1").rstrip("/")
-    model = os.getenv("NVIDIA_MODEL", "meta/llama-3.3-70b-instruct").strip()
+    base_url = (os.getenv("NVIDIA_BASE_URL", DEFAULT_NVIDIA_BASE_URL).strip() or DEFAULT_NVIDIA_BASE_URL).rstrip("/")
+    model = os.getenv("NVIDIA_MODEL", DEFAULT_NVIDIA_MODEL).strip() or DEFAULT_NVIDIA_MODEL
     resp = httpx.post(
         f"{base_url}/chat/completions",
         headers={
@@ -374,30 +403,56 @@ def _call_nvidia_nim(prompt: str) -> str:
                 {
                     "role": "system",
                     "content": (
-                        "You are an ops briefing assistant. Write 3-4 concise sentences strictly "
-                        "copying numbers, dates, and IDs verbatim from the provided JSON. "
-                        "Never round, add, infer, or invent any name, date, or number."
+                        "You are an executive operations assistant. Write 3-4 crisp dash-prefixed bullet points "
+                        "using plain English. DO NOT number bullets (never write 1., 2., 3.). "
+                        "Copy EVERY candidate ID, date (YYYY-MM-DD), and number verbatim from the JSON. "
+                        "Never round, add, subtract, infer, or invent any name, date, ID, or number."
                     ),
                 },
                 {"role": "user", "content": prompt},
             ],
             "temperature": 0.0,
-            "max_tokens": 280,
+            "max_tokens": 600,
+            "chat_template_kwargs": {"enable_thinking": False},
         },
-        timeout=20.0,
+        timeout=NVIDIA_TIMEOUT_SECONDS,
     )
     resp.raise_for_status()
     data = resp.json()
-    return data["choices"][0]["message"]["content"].strip()
+    content = data["choices"][0]["message"].get("content")
+    if not content or not content.strip():
+        raise RuntimeError("NVIDIA NIM returned empty content")
+    return content.strip()
 
 
-def build_daily_digest(db_facts: dict[str, Any], use_llm: bool = True) -> dict[str, Any]:
-    """Build daily digest with Gemini -> NVIDIA NIM -> Deterministic fallback + grounding gate."""
+def build_daily_digest(
+    db_facts: dict[str, Any],
+    use_llm: bool = True,
+    bypass_cache: bool = False,
+) -> dict[str, Any]:
+    """Build daily digest with 5-min TTL cache, Gemini -> NVIDIA NIM -> Deterministic fallback + grounding gate."""
     public_facts = {k: v for k, v in db_facts.items() if not k.startswith("_")}
+    cache_key = json.dumps(
+        {
+            "use_llm": use_llm,
+            "as_of_date": public_facts["as_of_date"],
+            "counts": public_facts["counts"],
+        },
+        sort_keys=True,
+    )
+    if use_llm and not bypass_cache:
+        with _CACHE_LOCK:
+            cached = _DIGEST_CACHE.get(cache_key)
+            if cached and (time.monotonic() - cached[0]) < DIGEST_CACHE_TTL_S:
+                return dict(cached[1])
+
     prompt = (
-        "Summarize these exact PostgreSQL daily ops facts in 4 short plain-English sentences. "
-        "CRITICAL: copy EVERY number, date, and candidate ID verbatim. Do NOT round, calculate totals, "
-        "or introduce any external name, date, or number.\n\n"
+        "Summarize these exact PostgreSQL daily ops facts in 3-4 crisp plain-English bullet points starting with '- '. "
+        "CRITICAL RULES:\n"
+        "- Never use numbered bullets (no 1., 2., 3.).\n"
+        "- Copy EVERY number, ISO date (YYYY-MM-DD), and candidate ID verbatim.\n"
+        "- Never round, sum, subtract, or introduce any external name, date, or number.\n"
+        "- Keep it concise for a non-technical executive.\n\n"
         f"{json.dumps({'as_of_date': public_facts['as_of_date'], 'counts': public_facts['counts'], 'top_dual': public_facts['dual_account_candidates'][:5], 'top_stuck': public_facts['stuck_over_48h_sample'][:3]}, indent=2)}"
     )
 
@@ -425,10 +480,11 @@ def build_daily_digest(db_facts: dict[str, Any], use_llm: bool = True) -> dict[s
         verify_digest_grounding(summary, db_facts)
         provider = "deterministic"
 
-    return {
+    result = {
         "as_of_date": public_facts["as_of_date"],
         "provider": provider,
         "db_grounded": True,
+        "grounded": True,
         "summary": summary,
         "fallback_notes": fallback_notes,
         "working_hours_rule": public_facts["working_hours_rule"],
@@ -438,3 +494,7 @@ def build_daily_digest(db_facts: dict[str, Any], use_llm: bool = True) -> dict[s
         "dual_account_candidates": public_facts["dual_account_candidates"],
         "off_hours_messages_sample": public_facts["off_hours_messages_sample"],
     }
+    if use_llm:
+        with _CACHE_LOCK:
+            _DIGEST_CACHE[cache_key] = (time.monotonic(), dict(result))
+    return result

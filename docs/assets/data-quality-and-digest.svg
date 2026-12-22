@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340">
+  <rect width="1200" height="340" rx="18" fill="#F5EFE6" stroke="#E2D9C8" stroke-width="1.2"/>
+  <!-- Left Panel: Ingestion Funnel -->
+  <rect x="36" y="32" width="548" height="276" rx="14" fill="#FCF9F3" stroke="#E2D9C8"/>
+  <text x="58" y="64" font-family="Georgia, serif" font-size="20" font-weight="700" fill="#1B1917">Webhook Ingestion Funnel</text>
+  <text x="58" y="83" font-family="monospace" font-size="11" fill="#5C554C">Double-replayed (arrival + shuffled) · 100% identical SHA hashes</text>
+
+  <rect x="58" y="106" width="500" height="36" rx="8" fill="#1B1917"/>
+  <text x="74" y="129" font-family="monospace" font-size="12" font-weight="700" fill="#F5EFE6">5,676 raw webhook lines received</text>
+
+  <rect x="58" y="152" width="465" height="36" rx="8" fill="#0F766E"/>
+  <text x="74" y="175" font-family="monospace" font-size="12" font-weight="700" fill="#FFFFFF">5,287 valid ingested (4,128 v1 · 1,159 v2)</text>
+
+  <rect x="58" y="198" width="250" height="30" rx="8" fill="#EFE7DA" stroke="#E2D9C8"/>
+  <text x="74" y="217" font-family="monospace" font-size="11.5" font-weight="600" fill="#1B1917">351 exact duplicates skipped</text>
+
+  <rect x="58" y="238" width="500" height="48" rx="8" fill="#FDECE7" stroke="#C81E4B" stroke-opacity="0.35"/>
+  <text x="74" y="259" font-family="monospace" font-size="11.5" font-weight="700" fill="#C81E4B">39 quarantined in dead_letter_events (HTTP 422)</text>
+  <text x="74" y="276" font-family="monospace" font-size="10.5" fill="#5C554C">missing_cid: 15 · bad_ts: 10 · bad_acct: 7 · bad_json: 7</text>
+
+  <!-- Right Panel: Daily Ops Digest -->
+  <rect x="616" y="32" width="548" height="276" rx="14" fill="#FCF9F3" stroke="#E2D9C8"/>
+  <text x="638" y="64" font-family="Georgia, serif" font-size="20" font-weight="700" fill="#1B1917">Daily Ops Digest Snapshot</text>
+  <text x="638" y="83" font-family="monospace" font-size="11" fill="#5C554C">Strictly queried from PostgreSQL · zero AI number calculation</text>
+
+  <!-- Stuck >48h -->
+  <rect x="638" y="106" width="504" height="58" rx="10" fill="#FEF3C7" stroke="#D9820B" stroke-opacity="0.45"/>
+  <text x="656" y="131" font-family="monospace" font-size="12" font-weight="700" fill="#D9820B">STUCK &gt;48 WORKING HOURS</text>
+  <text x="1124" y="132" text-anchor="end" font-family="Georgia, serif" font-size="24" font-weight="700" fill="#1B1917">442</text>
+  <text x="656" y="151" font-family="monospace" font-size="11" fill="#5C554C">ALPHA: 230 · BETA: 50 · GAMMA: 162</text>
+
+  <!-- Dual-Account -->
+  <rect x="638" y="176" width="504" height="54" rx="10" fill="#F3E8FF" stroke="#7C3AED" stroke-opacity="0.4"/>
+  <text x="656" y="200" font-family="monospace" font-size="12" font-weight="700" fill="#7C3AED">ACTIVE ON 2+ ACCOUNTS</text>
+  <text x="1124" y="201" text-anchor="end" font-family="Georgia, serif" font-size="24" font-weight="700" fill="#1B1917">64</text>
+  <text x="656" y="218" font-family="monospace" font-size="11" fill="#5C554C">35 currently deployed at another partner</text>
+
+  <!-- Off-hours messages -->
+  <rect x="638" y="242" width="504" height="50" rx="10" fill="#FFE4EA" stroke="#C81E4B" stroke-opacity="0.35"/>
+  <text x="656" y="264" font-family="monospace" font-size="12" font-weight="700" fill="#C81E4B">OFF-HOURS MESSAGES</text>
+  <text x="1124" y="265" text-anchor="end" font-family="Georgia, serif" font-size="24" font-weight="700" fill="#1B1917">758</text>
+  <text x="656" y="281" font-family="monospace" font-size="11" fill="#5C554C">189 partner notices · 112 failed deliveries</text>
+</svg>

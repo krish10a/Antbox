@@ -161,7 +161,7 @@ def list_dead_letters(limit: int = 50) -> dict[str, Any]:
 
 
 @app.get("/api/dashboard")
-def get_dashboard() -> dict[str, Any]:
+def get_dashboard(refresh: bool = False) -> dict[str, Any]:
     """Return live dashboard payload sourced directly from PostgreSQL views & diagnostics."""
     # Lazy import so digest module stays decoupled during minimal ingestion tests
     from app.digest import build_daily_digest, compute_digest_facts
@@ -231,7 +231,7 @@ def get_dashboard() -> dict[str, Any]:
         diagnostics = build_diagnostics_payload(conn)
 
     use_llm = os.getenv("LLM_ENABLED", "false").lower() == "true"
-    digest = build_daily_digest(facts, use_llm=use_llm)
+    digest = build_daily_digest(facts, use_llm=use_llm, bypass_cache=refresh)
 
     return _json_safe({
         "health": {
