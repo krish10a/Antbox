@@ -2,6 +2,8 @@
 
 An end-to-end, PostgreSQL 16-backed incident-response and SLA observability desk built for the **AntBox Career Sprint ("Run the Deployment Desk")**. It ingests messy schema v1 and v2 webhook events idempotently, resolves out-of-order state deterministically, computes the exact three contract SLA views in SQL, proves root causes and YAML fixes quantitatively, ships executive partner communications, generates a strictly DB-grounded daily digest, and serves an interactive React dashboard.
 
+- **Live Full-Stack Deployment (Vercel + Neon Postgres 16):** `https://antbox-deployment-desk.vercel.app`
+
 ---
 
 ## Root Causes Summary (1 Paragraph)
